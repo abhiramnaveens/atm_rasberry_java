@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>ATM – Fixed Login + Animations</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;font-family:"Montserrat",sans-serif;}
+body{
+  margin:0;height:100vh;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 20% 20%,#152935 0%,#0b1820 100%);
+  color:white;overflow:hidden;
+}
+.container{
+  width:min(400px,92vw);
+  background:rgba(255,255,255,0.07);
+  border-radius:24px;padding:38px 30px;text-align:center;
+  box-shadow:0 0 25px rgba(0,0,0,0.7),inset 0 0 10px rgba(255,255,255,0.1);
+  backdrop-filter:blur(14px);
+}
+h2{margin-bottom:16px;font-weight:600;color:white;}
+p{margin-top:0;color:white;font-size:14px;opacity:.85;}
+input{
+  width:100%;padding:12px;margin:8px 0;border:none;border-radius:12px;
+  background:rgba(255,255,255,0.12);color:white;text-align:center;letter-spacing:1px;font-size:16px;outline:none;
+}
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px;}
+.keypad button{
+  background:rgba(255,255,255,0.1);border:none;border-radius:12px;padding:14px;
+  color:white;font-size:18px;font-weight:600;cursor:pointer;transition:.25s;
+}
+.keypad button:hover{background:rgba(0,255,170,0.25);}
+button.main,button.sub{width:100%;margin-top:15px;padding:12px;border:none;border-radius:14px;cursor:pointer;font-weight:600;}
+button.main{background:linear-gradient(145deg,#00d084,#00b874);color:#0b0b0b;}
+button.sub{background:rgba(255,255,255,0.12);color:white;}
+.msg{background:rgba(255,255,255,0.12);border-radius:12px;padding:10px;margin-top:15px;display:none;}
+.hidden{display:none;}
+.overlay{
+  position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:rgba(0,0,0,0.8);z-index:200;opacity:0;visibility:hidden;transition:.4s;
+}
+.overlay.show{opacity:1;visibility:visible;}
+.spinner{
+  width:70px;height:70px;border:6px solid rgba(255,255,255,.2);
+  border-top:6px solid #00d084;border-radius:50%;animation:spin 1s linear infinite;margin-bottom:15px;
+}
+@keyframes spin{to{transform:rotate(360deg);}}
+.cash{
+  position:absolute;bottom:-120px;left:50%;transform:translateX(-50%);
+  width:160px;height:90px;background:linear-gradient(90deg,#00d084 0%,#aaffaa 100%);
+  border:2px solid #fff;border-radius:6px;opacity:0;z-index:150;
+}
+.cash.in{animation:cashIn 1.2s ease-in-out forwards;}
+.cash.out{animation:cashOut 1.2s ease-in-out forwards;}
+@keyframes cashOut{0%{bottom:-120px;opacity:0;}40%{bottom:100px;opacity:1;}100%{bottom:250px;opacity:0;}}
+@keyframes cashIn{0%{bottom:250px;opacity:0;}40%{bottom:100px;opacity:1;}100%{bottom:-120px;opacity:0;}}
+table{width:100%;margin-top:15px;border-collapse:collapse;color:white;}
+th,td{padding:6px;text-align:left;font-size:14px;}
+td:last-child{text-align:right;}
+</style>
+</head>
+<body>
+
+<div class="overlay" id="overlay"><div class="spinner"></div><p id="overlayText">Processing...</p></div>
+<div class="cash" id="cash"></div>
+
+<!-- LOGIN -->
+<div class="container" id="loginScreen">
+  <h2>ATM Login</h2>
+  <input id="cardNumber" placeholder="Enter Card Number" readonly>
+  <input id="pinDisplay" type="password" placeholder="Enter PIN" readonly>
+  <div class="keypad">
+    <button onclick="enterDigit(1)">1</button><button onclick="enterDigit(2)">2</button><button onclick="enterDigit(3)">3</button>
+    <button onclick="enterDigit(4)">4</button><button onclick="enterDigit(5)">5</button><button onclick="enterDigit(6)">6</button>
+    <button onclick="enterDigit(7)">7</button><button onclick="enterDigit(8)">8</button><button onclick="enterDigit(9)">9</button>
+    <button onclick="removeDigit()">←</button><button onclick="enterDigit(0)">0</button><button onclick="nextOrLogin()">✔</button>
+  </div>
+  <button class="main" onclick="cancelSession()">Cancel</button>
+  <div class="msg" id="loginMsg"></div>
+</div>
+
+<!-- MENU -->
+<div class="container hidden" id="menuScreen">
+  <h2>Welcome</h2>
+  <p>Select an option</p>
+  <button class="sub" onclick="showScreen('withdrawScreen')">💵 Withdraw</button>
+  <button class="sub" onclick="showScreen('depositScreen')">💰 Deposit</button>
+  <button class="sub" onclick="showScreen('balanceScreen')">💳 Balance</button>
+  <button class="sub" onclick="showScreen('statementScreen')">📄 Mini Statement</button>
+  <button class="main" onclick="logout()">Logout</button>
+</div>
+
+<!-- WITHDRAW -->
+<div class="container hidden" id="withdrawScreen">
+  <h2>Withdraw Cash</h2>
+  <input id="withdrawDisplay" placeholder="Enter amount (AED)" readonly>
+  <div class="keypad">
+    <button onclick="addAmount('1')">1</button><button onclick="addAmount('2')">2</button><button onclick="addAmount('3')">3</button>
+    <button onclick="addAmount('4')">4</button><button onclick="addAmount('5')">5</button><button onclick="addAmount('6')">6</button>
+    <button onclick="addAmount('7')">7</button><button onclick="addAmount('8')">8</button><button onclick="addAmount('9')">9</button>
+    <button onclick="clearAmount()">←</button><button onclick="addAmount('0')">0</button><button onclick="withdraw()">✔</button>
+  </div>
+  <button class="sub" onclick="showScreen('menuScreen')">Back</button>
+  <div class="msg" id="withdrawMsg"></div>
+</div>
+
+<!-- DEPOSIT -->
+<div class="container hidden" id="depositScreen">
+  <h2>Deposit Cash</h2>
+  <input id="depositDisplay" placeholder="Enter amount (AED)" readonly>
+  <div class="keypad">
+    <button onclick="addDeposit('1')">1</button><button onclick="addDeposit('2')">2</button><button onclick="addDeposit('3')">3</button>
+    <button onclick="addDeposit('4')">4</button><button onclick="addDeposit('5')">5</button><button onclick="addDeposit('6')">6</button>
+    <button onclick="addDeposit('7')">7</button><button onclick="addDeposit('8')">8</button><button onclick="addDeposit('9')">9</button>
+    <button onclick="clearDeposit()">←</button><button onclick="addDeposit('0')">0</button><button onclick="deposit()">✔</button>
+  </div>
+  <button class="sub" onclick="showScreen('menuScreen')">Back</button>
+  <div class="msg" id="depositMsg"></div>
+</div>
+
+<!-- BALANCE -->
+<div class="container hidden" id="balanceScreen">
+  <h2>Account Balance</h2>
+  <p style="font-size:22px;">AED <span id="balanceAmount">5000.00</span></p>
+  <button class="sub" onclick="showScreen('menuScreen')">Back</button>
+</div>
+
+<!-- STATEMENT -->
+<div class="container hidden" id="statementScreen">
+  <h2>Mini Statement</h2>
+  <table id="statementTable"><tr><th>Date</th><th>Amount</th></tr></table>
+  <button class="sub" onclick="showScreen('menuScreen')">Back</button>
+</div>
+
+<script>
+let isCardPhase=true,cardValue="",pinValue="",balance=5000,transactions=[];
+const validCard="1234567812345678",validPin="1234";
+const overlay=document.getElementById('overlay'),cash=document.getElementById('cash');
+function playClick(){if(navigator.vibrate)navigator.vibrate(20);}
+function playSuccess(){if(navigator.vibrate)navigator.vibrate([30,50,30]);}
+function showOverlay(m){document.getElementById('overlayText').textContent=m;overlay.classList.add('show');}
+function hideOverlay(){overlay.classList.remove('show');}
+function enterDigit(d){
+  playClick();const msg=document.getElementById('loginMsg');msg.style.display='none';
+  if(isCardPhase){if(cardValue.length>=16)return;cardValue+=d;
+    document.getElementById('cardNumber').value=cardValue.replace(/(.{4})/g,'$1 ').trim();}
+  else{if(pinValue.length>=6)return;pinValue+=d;
+    document.getElementById('pinDisplay').value='•'.repeat(pinValue.length);}
+}
+function removeDigit(){playClick();
+  if(isCardPhase){cardValue=cardValue.slice(0,-1);
+    document.getElementById('cardNumber').value=cardValue.replace(/(.{4})/g,'$1 ').trim();}
+  else{pinValue=pinValue.slice(0,-1);
+    document.getElementById('pinDisplay').value='•'.repeat(pinValue.length);}
+}
+function nextOrLogin(){
+  playClick();const msg=document.getElementById('loginMsg');msg.style.display='block';
+  if(isCardPhase){
+    if(cardValue.length<16){msg.textContent="Invalid card number.";return;}
+    msg.textContent="Card accepted. Enter PIN.";isCardPhase=false;return;
+  }
+  if(pinValue.length<4){msg.textContent="PIN too short.";return;}
+  if(cardValue===validCard&&pinValue===validPin){
+    msg.style.display='none';showOverlay('Authenticating...');
+    setTimeout(()=>{hideOverlay();showScreen('menuScreen');resetLogin();playSuccess();},1000);
+  }else{msg.textContent="Invalid card or PIN.";pinValue="";document.getElementById('pinDisplay').value="";}
+}
+function cancelSession(){resetLogin();const msg=document.getElementById('loginMsg');msg.style.display='block';msg.textContent="Session cancelled.";}
+function resetLogin(){isCardPhase=true;cardValue="";pinValue="";document.getElementById('cardNumber').value="";document.getElementById('pinDisplay').value="";}
+function showScreen(id){document.querySelectorAll('.container').forEach(c=>c.classList.add('hidden'));document.getElementById(id).classList.remove('hidden');}
+function logout(){showOverlay('Logging out...');setTimeout(()=>{hideOverlay();showScreen('loginScreen');playSuccess();},800);}
+let withdrawValue="",depositValue="";
+function addAmount(d){withdrawValue+=d;document.getElementById('withdrawDisplay').value=withdrawValue;}
+function clearAmount(){withdrawValue=withdrawValue.slice(0,-1);document.getElementById('withdrawDisplay').value=withdrawValue;}
+function withdraw(){
+  const amt=parseFloat(withdrawValue),msg=document.getElementById('withdrawMsg');msg.style.display='block';
+  if(isNaN(amt)||amt<=0){msg.textContent='Enter valid amount.';return;}
+  if(amt>5000){msg.textContent='Max AED 5000.';return;}
+  if(amt>balance){msg.textContent='Insufficient balance.';return;}
+  showOverlay('Processing...');
+  setTimeout(()=>{hideOverlay();balance-=amt;
+    transactions.unshift({type:'Withdraw',amt:-amt,date:new Date().toLocaleDateString('en-GB')});
+    document.getElementById('balanceAmount').textContent=balance.toFixed(2);
+    msg.textContent=`AED ${amt} withdrawn.`;withdrawValue="";document.getElementById('withdrawDisplay').value="";
+    cash.className='cash out';playSuccess();},1200);
+}
+function addDeposit(d){depositValue+=d;document.getElementById('depositDisplay').value=depositValue;}
+function clearDeposit(){depositValue=depositValue.slice(0,-1);document.getElementById('depositDisplay').value=depositValue;}
+function deposit(){
+  const amt=parseFloat(depositValue),msg=document.getElementById('depositMsg');msg.style.display='block';
+  if(isNaN(amt)||amt<=0){msg.textContent='Enter valid amount.';return;}
+  showOverlay('Processing...');
+  setTimeout(()=>{hideOverlay();balance+=amt;
+    transactions.unshift({type:'Deposit',amt:amt,date:new Date().toLocaleDateString('en-GB')});
+    document.getElementById('balanceAmount').textContent=balance.toFixed(2);
+    msg.textContent=`AED ${amt} deposited.`;depositValue="";document.getElementById('depositDisplay').value="";
+    cash.className='cash in';playSuccess();},1200);
+}
+document.getElementById('statementScreen').addEventListener('click',()=>{
+  const t=document.getElementById('statementTable');t.innerHTML='<tr><th>Date</th><th>Amount</th></tr>';
+  transactions.slice(0,5).forEach(x=>{
+    const r=document.createElement('tr');
+    r.innerHTML=`<td>${x.date}</td><td>${x.amt>0?'+AED '+x.amt:'-AED '+Math.abs(x.amt)}</td>`;
+    t.appendChild(r);
+  });
+});
+</script>
+</body>
+</html>
